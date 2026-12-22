@@ -1469,6 +1469,53 @@ window.getTeacherPayRate = (teacher, targetDate) => {
 
             html += `</div></div>`;
             resultArea.innerHTML = html;
+
+            // 抽出したスケジュールを「生徒名.png」として画像保存
+            setTimeout(async () => {
+                const target = document.getElementById('pdf-container-area');
+                if (!target) return;
+                const noPrintElements = document.querySelectorAll('.no-print');
+                noPrintElements.forEach(el => el.style.display = 'none');
+
+                try {
+                    const canvas = await html2canvas(target, {
+                        scale: 2,
+                        useCORS: true,
+                        windowWidth: 1400
+                    });
+                    const safeName = (s.name || '生徒').replace(/[\\/:*?"<>|]/g, '_').trim();
+                    const fileName = `${safeName}.png`;
+
+                    if (window.showSaveFilePicker) {
+                        try {
+                            const handle = await window.showSaveFilePicker({
+                                suggestedName: fileName,
+                                types: [{
+                                    description: 'PNG画像',
+                                    accept: { 'image/png': ['.png'] }
+                                }]
+                            });
+                            const writable = await handle.createWritable();
+                            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                            await writable.write(blob);
+                            await writable.close();
+                            return;
+                        } catch (pickerErr) {
+                            if (pickerErr && pickerErr.name === 'AbortError') return;
+                        }
+                    }
+
+                    const link = document.createElement('a');
+                    link.download = fileName;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                } catch (err) {
+                    console.error(err);
+                    alert("画像の保存に失敗しました。");
+                } finally {
+                    noPrintElements.forEach(el => el.style.display = '');
+                }
+            }, 100);
         };
 
         window.extractWeeklyList = () => {
@@ -1517,8 +1564,8 @@ window.getTeacherPayRate = (teacher, targetDate) => {
                 dateList.forEach(dObj => {
                     if (s.withdrawDate && dObj.dashDateStr >= s.withdrawDate) return;
                     (s.schedules || []).forEach(sc => {
-                        if (sc.startDate && dashDateStr < sc.startDate) return;
-                        if (sc.endDate && dashDateStr >= sc.endDate) return;
+                        if (sc.startDate && dObj.dashDateStr < sc.startDate) return;
+                        if (sc.endDate && dObj.dashDateStr >= sc.endDate) return;
                         if (sc.day === dObj.dayOfWeek) {
                             const origAttKey = `${dObj.dashDateStr}_${sc.time}`;
                             const attKey = origAttKey;

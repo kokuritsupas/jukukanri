@@ -626,7 +626,9 @@ let teacherSelectedYears = {};
                 return !isWithinCoursePeriod(sess.date);
             });
 
-            // 画面に表示されている講習期間内の授業だけを取得
+            const hasCoursePeriod = Boolean(courseDates.start || courseDates.end);
+
+            // 画面に表示されている授業を取得（講習期間が設定されている場合は期間内を対象、未設定なら日付入力済みを対象）
             const courseSessions = rows
                 .map(r => ({
                     date: r.querySelector('.s-date').value,
@@ -634,14 +636,14 @@ let teacherSelectedYears = {};
                     sub: r.querySelector('.s-sub').value
                 }))
                 .filter(sess => {
-                    return sess.date && isWithinCoursePeriod(sess.date);
+                    if (!sess.date) return false;
+                    return hasCoursePeriod ? isWithinCoursePeriod(sess.date) : true;
                 });
 
-            // 期間外の既存データ ＋ 期間内の今回入力データ
-            const sessions = [
-                ...outsideCourseSessions,
-                ...courseSessions
-            ];
+            // 期間外の既存データ ＋ 今回入力データ
+            const sessions = hasCoursePeriod
+                ? [...outsideCourseSessions, ...courseSessions]
+                : courseSessions;
 
             await updateDoc(
                 doc(db, "students", id),
@@ -649,6 +651,11 @@ let teacherSelectedYears = {};
                     summerSessions: sessions
                 }
             );
+
+            if (currentStudent) {
+                currentStudent.summerSessions = sessions;
+            }
+            render();
 
             alert("保存しました");
         };

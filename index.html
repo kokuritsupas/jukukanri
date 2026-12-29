@@ -2644,11 +2644,15 @@ window.getTeacherPayRate = (teacher, targetDate) => {
             let filteredTimeChanges = { ...(existingDocData?.timeChanges || {}) };
 
             if (withdrawDate) {
-                schedules = schedules.filter(sc => !sc.startDate || sc.startDate < withdrawDate);
-                filteredSummerSessions = filteredSummerSessions.filter(sess => !sess.date || sess.date < withdrawDate);
-                filteredMakeupReservations = filteredMakeupReservations.filter(r => !r.date || r.date < withdrawDate);
+                const [wy, wm, wd] = withdrawDate.split('-').map(Number);
+                const nextDayObj = new Date(Date.UTC(wy, wm - 1, wd + 1));
+                const deleteFromDate = nextDayObj.toISOString().slice(0, 10);
 
-                const isOnOrAfterWithdraw = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= withdrawDate;
+                schedules = schedules.filter(sc => !sc.startDate || sc.startDate < deleteFromDate);
+                filteredSummerSessions = filteredSummerSessions.filter(sess => !sess.date || sess.date < deleteFromDate);
+                filteredMakeupReservations = filteredMakeupReservations.filter(r => !r.date || r.date < deleteFromDate);
+
+                const isOnOrAfterDeleteDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= deleteFromDate;
 
                 Object.keys(filteredAttendance).forEach(k => {
                     const datePart = k.startsWith('sm_')
@@ -2656,14 +2660,14 @@ window.getTeacherPayRate = (teacher, targetDate) => {
                         : k.startsWith('makeup_')
                             ? (k.replace(/^makeup_[^_]+_/, '').split('_').slice(0, -1).join('_'))
                             : (k.split('_')[0] || '');
-                    if (isOnOrAfterWithdraw(datePart)) {
+                    if (isOnOrAfterDeleteDate(datePart)) {
                         delete filteredAttendance[k];
                     }
                 });
 
                 Object.keys(filteredTimeChanges).forEach(k => {
                     const datePart = k.split('_')[0] || '';
-                    if (isOnOrAfterWithdraw(datePart)) {
+                    if (isOnOrAfterDeleteDate(datePart)) {
                         delete filteredTimeChanges[k];
                     }
                 });

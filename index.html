@@ -2623,13 +2623,13 @@ window.getTeacherPayRate = (teacher, targetDate) => {
             const oldId = window.editingId;
             const withdrawDate = document.getElementById('stu-withdraw').value.trim();
             
-            const schedules = Array.from(document.querySelectorAll('.schedule-row')).map(row => ({ 
-                day: row.querySelector('.day').value, 
-                time: row.querySelector('.time').value, 
-                sub: row.querySelector('.sub').value,
-                startDate: row.querySelector('.start-date').value,
-                endDate: row.querySelector('.end-date').value
-            })); 
+            let schedules = Array.from(document.querySelectorAll('.schedule-row')).map(row => ({ 
+    day: row.querySelector('.day').value, 
+    time: row.querySelector('.time').value, 
+    sub: row.querySelector('.sub').value,
+    startDate: row.querySelector('.start-date').value,
+    endDate: row.querySelector('.end-date').value
+})); 
 
             let existingDocData = null;
             const targetLookupId = oldId || newId;
